@@ -6,7 +6,7 @@
 <title>Estruturação de Plantas · Soja</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <header class="band"><div class="wrap">
@@ -16,6 +16,7 @@
   <div class="note" id="srcNote"></div>
   <div class="btns" id="actions" hidden>
     <button class="btn" id="reload" type="button">Atualizar dados</button>
+    <button class="btn" id="pwdBtn" type="button">Trocar senha</button>
     <button class="btn" id="logout" type="button">Sair</button>
   </div>
 </div></header>
@@ -253,7 +254,7 @@
       <label class="f">Senha<input type="password" id="mSenha" minlength="6" autocomplete="new-password" placeholder="obrigatória para novo usuário"></label>
       <button class="btn gold" type="submit" id="mSave">Salvar</button>
     </form>
-    <p class="h">Para trocar a senha de alguém, clique em Editar, digite a nova senha e salve. Senha em branco muda só papel ou nome.</p>
+    <p class="h">Ao salvar uma pessoa nova (ou uma senha nova), ela recebe um e-mail com o endereço do painel, o e-mail de login, a senha escolhida e um botão para trocar a senha. Para trocar a senha de alguém, clique em Editar, digite a nova senha e salve. Senha em branco muda só papel ou nome.</p>
     <div class="scroll"><table id="mTab"></table></div>
   </div>
 </div></main></section>
@@ -265,6 +266,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

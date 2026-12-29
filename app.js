@@ -27,6 +27,7 @@ const setSel=(el,html)=>{const v=el.value;el.innerHTML=html;if([...el.options].s
 let SB=null,PAPEL=null,MODE="";
 let PROD=[],FAZ=[],PL=[],GC=[],GER=[],PF=[],FC=[],URL_={};
 const CFG=window.APP_CONFIG||{};
+const REC_LINK=/type=recovery/.test(location.hash);
 if(CFG.supabaseUrl&&CFG.supabaseAnonKey&&!CFG.supabaseAnonKey.startsWith("COLE_")&&window.supabase)SB=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
 const fazById=id=>FAZ.find(f=>f.id===id);
 const prodById=id=>PROD.find(p=>p.id===id);
@@ -777,8 +778,9 @@ async function loadMembers(){const{data,error}=await SB.from("membros").select("
   $("mTab").innerHTML="<tr><th>E-mail</th><th class='tl'>Nome</th><th class='tl'>Papel</th><th></th></tr>"+data.map(m=>
     `<tr><td>${esc(m.email)}</td><td class="tl">${esc(m.nome)}</td><td class="tl">${esc(m.papel)}</td><td><button class="mini" data-edit="${esc(m.email)}" data-nome="${esc(m.nome)}" data-papel="${esc(m.papel)}" type="button">Editar</button><button class="mini" data-del="${esc(m.email)}" type="button">Remover</button></td></tr>`).join("")}
 $("addMember").addEventListener("submit",async e=>{e.preventDefault();$("mSave").disabled=true;
-  try{const senha=$("mSenha").value;await adminCall({acao:"salvar",email:$("mEmail").value.trim().toLowerCase(),nome:$("mNome").value.trim(),papel:$("mPapel").value,senha:senha||null});
-    toast(senha?"Usuário salvo com a senha definida. Envie a senha para a pessoa por um canal seguro.":"Usuário atualizado.");e.target.reset();loadMembers()}
+  try{const senha=$("mSenha").value;
+    const em=$("mEmail").value.trim().toLowerCase(),r=await adminCall({acao:"salvar",email:em,nome:$("mNome").value.trim(),papel:$("mPapel").value,senha:senha||null});
+    toast(!senha?"Usuário atualizado.":r?.email_enviado?`Usuário salvo. E-mail com a conta, a senha e o link para trocar a senha enviado para ${em}.`:`Usuário salvo, mas o e-mail não foi enviado (${r?.aviso||"motivo desconhecido"}). Envie a senha por outro canal.`,senha&&!r?.email_enviado?1:0);e.target.reset();loadMembers()}
   catch(err){toast(err.message,1)}finally{$("mSave").disabled=false}});
 $("mTab").addEventListener("click",async e=>{const b=e.target;
   if(b.dataset?.edit){$("mEmail").value=b.dataset.edit;$("mNome").value=b.dataset.nome||"";$("mPapel").value=b.dataset.papel;$("mSenha").value="";$("mSenha").focus();return}
@@ -805,9 +807,22 @@ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();if(!SB)ret
   const{error}=await SB.auth.signInWithPassword({email:$("email").value.trim().toLowerCase(),password:$("pass").value});$("sendLink").disabled=false;if(error)toast(ptErr(error.message),1)});
 $("demoBtn").onclick=()=>{MODE="demo";PAPEL="admin";demo();show(false);$("reload").hidden=true;$("logout").textContent="Voltar ao login";
   $("srcNote").textContent="Dados fictícios de demonstração — nada aqui é salvo.";refreshAll()};
+/* ====================== trocar senha ====================== */
+function pwdModal(rec){if(document.querySelector(".pwdov"))return;const ov=document.createElement("div");ov.className="crp pwdov";
+  ov.innerHTML=`<form class="crpbox pwdbox" role="dialog" aria-modal="true" aria-label="Trocar senha"><h3>${rec?"Defina sua nova senha":"Trocar senha"}</h3>
+    <p class="h">${rec?"Você entrou pelo link do e-mail. Escolha a senha que vai usar daqui para frente.":"Escolha a nova senha da sua conta."}</p>
+    <label class="f">Nova senha<input type="password" id="np1" minlength="6" required autocomplete="new-password"></label>
+    <label class="f">Repita a nova senha<input type="password" id="np2" minlength="6" required autocomplete="new-password"></label>
+    <div class="btns" style="margin-top:12px"><span style="flex:1"></span><button type="button" class="btn ghost" data-a="no">${rec?"Agora não":"Cancelar"}</button><button type="submit" class="btn gold">Salvar nova senha</button></div></form>`;
+  document.body.append(ov);const end=()=>{ov.remove();if(/type=recovery|trocar-senha/.test(location.hash))history.replaceState(null,"",location.pathname+location.search)};
+  ov.querySelector('[data-a="no"]').onclick=end;ov.querySelector("#np1").focus();
+  ov.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const a=$("np1").value,b=$("np2").value;if(a.length<6)return toast("A senha precisa ter pelo menos 6 caracteres.",1);if(a!==b)return toast("As duas senhas não são iguais.",1);
+    const{error}=await SB.auth.updateUser({password:a});if(error)return toast("Não foi possível trocar a senha: "+ptErr(error.message),1);end();toast("Senha trocada. Use a nova senha nos próximos acessos.")})}
+$("pwdBtn").onclick=()=>{if(MODE==="demo")return toast("No modo de exemplo não há conta.",1);pwdModal(false)};
 $("logout").onclick=async()=>{if(MODE!=="demo"&&SB)await SB.auth.signOut();location.reload()};
 $("reload").onclick=()=>loadDB();
-SB?.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_IN"&&$("app").hidden&&MODE!=="demo")setTimeout(boot,0)});
+SB?.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")setTimeout(()=>pwdModal(true),300);if(ev==="SIGNED_IN"&&$("app").hidden&&MODE!=="demo")setTimeout(boot,0)});
+if(REC_LINK)setTimeout(()=>SB?.auth.getSession().then(({data})=>{if(data?.session)pwdModal(true)}),1200);
 $("sP").addEventListener("change",e=>{const v=e.target.value;if(!v)SELP.clear();else e.target.checked?SELP.add(v):SELP.delete(v);if(SELP.size===PROD.length&&PROD.length>1)SELP.clear();
   fillProd();setSel($("sF"),opts(fazOptsM(),"Todas"));renderPainel()});
 $("plCmp").addEventListener("change",renderPainel);

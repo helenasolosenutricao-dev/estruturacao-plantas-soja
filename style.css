@@ -175,3 +175,4 @@ button.del.sure,.mini.danger.sure{background:#c0392b!important;color:#fff!import
 .msteps{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.msteps .on{background:#16231a;color:#fff;border-color:#16231a}.mcm{display:inline-flex;align-items:center;gap:4px;font-size:14px}.mcm input{width:70px;min-height:34px;padding:0 6px;border:1px solid var(--line);border-radius:6px}
 .mst{overflow:visible}.mst canvas{cursor:crosshair}.mres{font-size:15px;margin:6px 0}
 #tab3 tr.editing td input{width:62px;min-height:34px;padding:0 6px;border:1px solid var(--ink);border-radius:6px;text-align:right;font:inherit}#tab3 .ed3{white-space:nowrap}#tab3 tr.editing{background:#fff8df}.mini.gold{background:#c9a227;border-color:#c9a227;color:#16231a;font-weight:700}
+.pwdbox{width:min(420px,92vw);display:grid;gap:10px}.pwdbox input{min-height:44px}
