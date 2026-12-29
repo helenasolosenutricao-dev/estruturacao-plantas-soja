@@ -6,7 +6,7 @@
 <title>Estruturação de Plantas · Soja</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
 <header class="band"><div class="wrap">
@@ -105,7 +105,8 @@
     <p class="h"><b>Ground Cover = fechamento da entrelinha.</b> O sistema encontra as linhas de plantio na foto (linhas brancas tracejadas), monta a curva média da densidade de verde a partir da linha e mede até onde o dossel da soja chega (linhas amarelas, onde a curva cai à metade da densidade da linha). O mato solto na entrelinha aparece em <b style="color:#c22fb8">rosa</b> e não entra na conta. Fechamento = largura do dossel ÷ espaçamento cadastrado na fazenda (50 cm se não houver). <button class="btn ghost mini" type="button" id="recalc">Recalcular fotos já enviadas</button></p>
     <div class="formgrid">
       <label class="f">Produtor<select id="uP"></select></label>
-      <label class="f">Fazenda<select id="uF"></select></label>
+      <label class="f">Fazenda<select id="uFz"></select></label>
+      <label class="f">Talhão<select id="uF"></select></label>
       <label class="f">Tipo de foto<select id="uK"><option value="am">Ground Cover do tratamento (3 pontos × 3 fotos)</option><option value="plantas">Plantas inteiras (3 pontos × 3 fotos)</option><option value="geral">Foto geral (todas as parcelas)</option></select></label>
       <label class="f" id="uTw">Tratamento<select id="uT"></select></label>
       <label class="f">Estádio<select id="uE"></select></label>
@@ -128,7 +129,8 @@
     <h2>Comparação lado a lado</h2>
     <div class="formgrid">
       <label class="f">Produtor<select id="cP"></select></label>
-      <label class="f">Fazenda<select id="cF"></select></label>
+      <label class="f">Fazenda<select id="cFz"></select></label>
+      <label class="f">Talhão<select id="cF"></select></label>
       <label class="f">Estádio<select id="cE"></select></label>
       <label class="f">Mostrar<select id="cMode"><option value="foto">Foto original</option><option value="mapa">Falso NDVI</option></select></label>
     </div>
@@ -189,7 +191,8 @@
 <section id="tab-editar" class="tab" hidden>
   <div class="filters"><div class="wrap">
     <label class="f">Produtor<select id="eP"></select></label>
-    <label class="f">Fazenda<select id="eF"></select></label>
+    <label class="f">Fazenda<select id="eFz"></select></label>
+      <label class="f">Talhão<select id="eF"></select></label>
     <label class="f">Estádio<select id="eE"></select></label>
   </div></div>
   <main class="band"><div class="wrap">
@@ -225,18 +228,19 @@
       </form>
       <div class="scroll"><table id="prTab"></table></div>
     </div>
-    <div class="card"><h2>Fazendas</h2>
+    <div class="card"><h2>Fazendas e talhões</h2><p class="h">Cada talhão é cadastrado em uma linha, com o mesmo nome de fazenda. Para incluir outro talhão numa fazenda já cadastrada, clique em <b>+ Talhão</b> na linha dela: os dados da fazenda vêm preenchidos e você só digita o nome do talhão (e ajusta emergência e espaçamento, se mudarem).</p>
       <form id="fazForm" class="formgrid editOnly">
         <input type="hidden" id="fzId">
         <label class="f">Produtor<select id="fzP" required></select></label>
         <label class="f">Fazenda<input type="text" id="fzNome" required></label>
+        <label class="f">Talhão<input type="text" id="fzTal" placeholder="ex.: Talhão 1 (deixe vazio se for único)"></label>
         <label class="f">Município<input type="text" id="fzMun"></label>
         <label class="f">UF<input type="text" id="fzUF" maxlength="2"></label>
         <label class="f">Cultivar<input type="text" id="fzCult"></label>
         <label class="f">Semeadura<input type="date" id="fzSem"></label>
         <label class="f">Emergência<input type="date" id="fzEme"></label>
         <label class="f">Espaçamento (cm)<input type="number" id="fzEsp" min="20" max="120" step="1"></label>
-        <button class="btn gold" type="submit" id="fzSave">Salvar fazenda</button>
+        <button class="btn gold" type="submit" id="fzSave">Salvar fazenda / talhão</button>
       </form>
       <p class="h">A data de emergência calcula os dias após emergência (DAE). O espaçamento converte plantas por metro em plantas por hectare.</p>
       <div class="scroll"><table id="fzTab"></table></div>
@@ -266,6 +270,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>

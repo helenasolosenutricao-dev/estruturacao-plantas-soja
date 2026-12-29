@@ -30,6 +30,14 @@ const CFG=window.APP_CONFIG||{};
 const REC_LINK=/type=recovery/.test(location.hash);
 if(CFG.supabaseUrl&&CFG.supabaseAnonKey&&!CFG.supabaseAnonKey.startsWith("COLE_")&&window.supabase)SB=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
 const fazById=id=>FAZ.find(f=>f.id===id);
+/* talhões: cada linha de fazendas = fazenda + talhão; nome exibido = "Fazenda · Talhão" */
+function normFaz(){FAZ.forEach(f=>{if(f.nome_base==null){f.nome_base=f.nome;f.talhao=(f.talhao||"").trim();f.nome=f.talhao?`${f.nome_base} · ${f.talhao}`:f.nome_base}});
+  for(const A of[PL,GC,PF,FC])(A||[]).forEach(r=>{const f=fazById(r.fazenda_id);if(f)r.fazenda=f.nome})}
+const fzNames=pid=>pid?[...new Set(FAZ.filter(f=>f.produtor_id===pid).map(f=>f.nome_base))].sort((a,b)=>a.localeCompare(b,"pt")):[];
+const talOpts=(pid,n)=>FAZ.filter(f=>f.produtor_id===pid&&f.nome_base===n).sort((a,b)=>(a.talhao||"").localeCompare(b.talhao||"","pt",{numeric:true})).map(f=>({v:f.id,t:f.talhao||"Talhão único"}));
+function fillFT(px,all){const P=$(px+"P").value,Z=$(px+"Fz"),T=$(px+"F");setSel(Z,opts(fzNames(P),all?"Todas":""));if(!all&&!Z.value&&Z.options.length)Z.selectedIndex=0;
+  setSel(T,opts(Z.value?talOpts(P,Z.value):[],all&&!Z.value?"Todos":""));if(!T.value&&T.options.length)T.selectedIndex=0}
+function setFT(px,fid,all){const f=fazById(fid);if(!f)return;$(px+"P").value=f.produtor_id;fillFT(px,all);$(px+"Fz").value=f.nome_base;fillFT(px,all);$(px+"F").value=fid}
 const prodById=id=>PROD.find(p=>p.id===id);
 const popHa=(plm,esp)=>plm!=null&&esp?plm*10000/(esp/100):null;
 
@@ -49,6 +57,7 @@ function demo(){
       for(let pt=1;pt<=NPT;pt++){const ps=1+nr()*0.04;for(let k=1;k<=NPL;k++)PL.push({id:++id,produtor_id:p.id,produtor:p.nome,fazenda_id:f.id,fazenda:f.nome,municipio:f.municipio,uf:f.uf,espacamento_cm:f.espacamento_cm,
         tratamento:t,estadio:e,dae:d,ponto:pt,planta:k,altura_cm:+(bh*sh*ps*(1+eh)*(1+nr()*0.08)).toFixed(1),estande_pl_m:Math.max(6,Math.round(stand*ps*(1+nr()*0.15)))})}
       for(let a=1;a<=NPT;a++)for(let fo=1;fo<=NFT;fo++)GC.push({id:"g"+id+"-"+a+"-"+fo,foto:fo,arquivo:`P${a}_foto${fo}.jpg`,produtor_id:p.id,produtor:p.nome,fazenda_id:f.id,fazenda:f.nome,tratamento:t,estadio:e,amostra:a,dae:d,cobertura_pct:+Math.min(98,bg*sg*(1+eg)*(1+nr()*0.07)).toFixed(1)})}}
+  normFaz();
 }
 
 /* ====================== conexão e carga ====================== */
@@ -62,6 +71,7 @@ async function loadDB(){
       SB.from("fotos_gerais").select("*").then(r=>r.data||[]),SB.from("fotos_plantas").select("*").then(r=>r.data||[]),SB.from("fotos_comparacao").select("*").then(r=>r.data||[])]);
     PF.forEach(r=>{const f=fazById(r.fazenda_id);r.tratamento=TRNOME[r.tratamento_id];r.fazenda=f?.nome||"";r.produtor_id=f?.produtor_id});
     FC.forEach(r=>{const f=fazById(r.fazenda_id);r.tratamento=TRNOME[r.tratamento_id];r.fazenda=f?.nome||"";r.produtor_id=f?.produtor_id});
+    normFaz();
     {const ok=r=>TR.includes(r.tratamento);PL=PL.filter(ok);GC=GC.filter(ok);PF=PF.filter(ok);FC=FC.filter(ok)}
     PL.forEach(r=>{r.ponto=num(r.ponto)??1;r.altura_cm=num(r.altura_cm);r.estande_pl_m=num(r.estande_pl_m);r.espacamento_cm=num(r.espacamento_cm);r.dae=num(r.dae)});
     GC.forEach(r=>{r.cobertura_pct=num(r.cobertura_pct);r.dae=num(r.dae)});
@@ -82,7 +92,7 @@ const allStages=()=>ordSt([...PL.map(r=>r.estadio),...GC.map(r=>r.estadio)]);
 function fillSelects(){
   fillProd();setSel($("sF"),opts(fazOptsM(),"Todas"));
   const ss=allStages();setSel($("sE"),opts(ss));if(!$("sE").value&&ss.length)$("sE").value=ss.includes("R1")?"R1":ss.at(-1);
-  for(const[p,f]of[["uP","uF"],["cP","cF"]]){setSel($(p),opts(prodOpts()));setSel($(f),opts(fazOpts($(p).value)))}
+  for(const px of["u","c"]){setSel($(px+"P"),opts(prodOpts()));fillFT(px)}
   setSel($("uT"),opts(TR));setSel($("uE"),opts(ORD));if(!$("uE").dataset.init){$("uE").value="V4";$("uE").dataset.init=1}
   const gcs=ordSt(GC.filter(g=>g.fazenda_id===$("cF").value).map(g=>g.estadio));setSel($("cE"),opts(gcs.length?gcs:ORD));
   setSel($("pA"),opts(TR.filter(t=>t!=="Controle")));setSel($("pB"),opts(["Controle"]));if(!$("pA").dataset.init){$("pA").value="Maxcel";$("pA").dataset.init=1}
@@ -390,13 +400,13 @@ $("recalc").addEventListener("click",recalcGC);
 const slug=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-");
 $("saveFoto").addEventListener("click",async()=>{
   if(MODE==="demo")return toast("No modo de exemplo nada é salvo.",1);
-  const fid=$("uF").value,t=$("uT").value,e=$("uE").value,dt=$("uD").value||null;if(!fid||!SAMP.length)return toast("Escolha fazenda, tratamento, estádio e as fotos.",1);
+  const fid=$("uF").value,t=$("uT").value,e=$("uE").value,dt=$("uD").value||null;if(!fid||!SAMP.length)return toast("Escolha fazenda, talhão, tratamento, estádio e as fotos.",1);
   if(isPlantas()){const f=fazById(fid),nums=SAMP.map(s=>s.sel.value+"-"+s.fsel.value);if(new Set(nums).size!==nums.length)return toast("Duas fotos estão com o mesmo ponto e número de foto.",1);$("saveFoto").disabled=true;
     try{for(const s of SAMP){const a=+s.sel.value,fo=+s.fsel.value,p=`cobertura/${fid}/${slug(e)}/${slug(t)}-p${a}-f${fo}-plantas.jpg`;
         const jpg=await new Promise(r=>s.co.toBlob(r,"image/jpeg",0.9));const{error:e1}=await SB.storage.from("fotos").upload(p,jpg,{upsert:true,contentType:"image/jpeg"});if(e1)throw e1;
         const{error}=await SB.from("fotos_plantas").upsert({fazenda_id:fid,tratamento_id:TRID[t],estadio:e,ponto:a,foto:fo,arquivo:s.file.name,data:dt,dae:daysBetween(f?.data_emergencia,dt),foto_path:p,atualizado_em:new Date().toISOString()},{onConflict:"fazenda_id,tratamento_id,estadio,ponto,foto"});if(error)throw error}
       toast(`Plantas inteiras salvas · ${t} · ${e} · ${SAMP.length} foto(s).`);$("uFile").value="";$("anal").hidden=true;SAMP=[];$("samp").innerHTML="";
-      const pid=$("uP").value;await loadDB();$("cP").value=pid;setSel($("cF"),opts(fazOpts(pid)));$("cF").value=fid;fillSelects();$("cE").value=e;renderFotos();
+      await loadDB();setFT("c",fid);fillSelects();$("cE").value=e;renderFotos();
     }catch(err){toast("Não foi possível salvar: "+err.message,1)}finally{$("saveFoto").disabled=false}return}
   if(isGeral()){const s=SAMP[0],f=fazById(fid),base=`cobertura/${fid}/${slug(e)}/geral`;$("saveFoto").disabled=true;
     try{const jpg=await new Promise(r=>s.co.toBlob(r,"image/jpeg",0.9)),png=await new Promise(r=>s.cn.toBlob(r,"image/png"));
@@ -404,7 +414,7 @@ $("saveFoto").addEventListener("click",async()=>{
       const{error}=await SB.from("fotos_gerais").upsert({fazenda_id:fid,estadio:e,data:dt,dae:daysBetween(f?.data_emergencia,dt),foto_path:base+".jpg",mapa_path:base+"-ndvi-fe.png",
         cobertura_pct:+s.cov.toFixed(2),limiar:s.lim,arquivo:s.file.name,atualizado_em:new Date().toISOString()},{onConflict:"fazenda_id,estadio"});if(error)throw error;
       toast(`Foto geral salva · ${e} · ${fmt(s.cov)}% de cobertura.`);$("uFile").value="";$("anal").hidden=true;SAMP=[];$("samp").innerHTML="";
-      const pid=$("uP").value;await loadDB();$("cP").value=pid;setSel($("cF"),opts(fazOpts(pid)));$("cF").value=fid;fillSelects();$("cE").value=e;renderFotos();
+      await loadDB();setFT("c",fid);fillSelects();$("cE").value=e;renderFotos();
     }catch(err){toast("Não foi possível salvar: "+err.message,1)}finally{$("saveFoto").disabled=false}return}
   const nums=SAMP.map(s=>s.sel.value+"-"+s.fsel.value);if(new Set(nums).size!==nums.length)return toast("Duas fotos estão com o mesmo ponto e número de foto.",1);
   const f=fazById(fid),trId=TRID[t];$("saveFoto").disabled=true;
@@ -414,7 +424,7 @@ $("saveFoto").addEventListener("click",async()=>{
       const{error}=await SB.from("fotos_cobertura").upsert({fazenda_id:fid,tratamento_id:trId,estadio:e,amostra:a,foto:fo,arquivo:s.file.name,data:dt,dae:daysBetween(f?.data_emergencia,dt),foto_path:base+".jpg",mapa_path:base+"-ndvi-fe.png",
         cobertura_pct:+s.cov.toFixed(2),indice_medio:+s.idx.toFixed(4),limiar:s.lim,atualizado_em:new Date().toISOString()},{onConflict:"fazenda_id,tratamento_id,estadio,amostra,foto"});if(error)throw error}
     toast(`Salvo: ${t} · ${e} · ${SAMP.length} foto(s) · Ground Cover ${$("covOut").textContent}.`);$("uFile").value="";$("anal").hidden=true;SAMP=[];$("samp").innerHTML="";
-    const pid=$("uP").value;await loadDB();$("cP").value=pid;setSel($("cF"),opts(fazOpts(pid)));$("cF").value=fid;fillSelects();$("cE").value=e;renderFotos();
+    await loadDB();setFT("c",fid);fillSelects();$("cE").value=e;renderFotos();
   }catch(err){toast("Não foi possível salvar: "+err.message,1)}finally{$("saveFoto").disabled=false}});
 
 /* ====================== comparação de fotos ====================== */
@@ -565,10 +575,10 @@ async function delFoto(b){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textCont
   await SB.storage.from("fotos").remove([r.foto_path,r.mapa_path].filter(Boolean));toast("Foto excluída.");await loadDB()}
 const canUp=()=>MODE==="demo"||PAPEL==="admin"||PAPEL==="avaliador";
 let QUICK=null;
-function quickAdd(kind,t){if(!$("cF").value||!$("cE").value)return toast("Escolha produtor, fazenda e estádio na comparação.",1);
+function quickAdd(kind,t){if(!$("cF").value||!$("cE").value)return toast("Escolha produtor, fazenda, talhão e estádio na comparação.",1);
   QUICK={kind,t};$("quickFile").value="";$("quickFile").click()}
 $("quickFile").addEventListener("change",e=>{const fs=[...e.target.files];if(!fs.length||!QUICK)return;
-  const fz=fazById($("cF").value);$("uP").value=fz?.produtor_id||"";setSel($("uF"),opts(fazOpts($("uP").value)));$("uF").value=$("cF").value;
+  const fz=fazById($("cF").value);setFT("u",$("cF").value);
   $("uK").value=QUICK.kind;$("uK").dispatchEvent(new Event("change"));$("uT").value=QUICK.t;
   if(![...$("uE").options].some(o=>o.value===$("cE").value))$("uE").add(new Option($("cE").value,$("cE").value));$("uE").value=$("cE").value;
   const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));$("uFile").files=dt.files;$("uFile").dispatchEvent(new Event("change"));
@@ -611,7 +621,7 @@ function renderComp(){
   const fz=fazById($("cF").value),E=$("cE").value;
   for(const[pre,tipo,nome]of COMP){
     const rows=compRows(tipo),url=t=>{const r=rows.find(x=>x.tratamento===t);return r&&URL_[r.foto_path]};
-    $(pre+"_ctx").textContent=fz&&E?`${prodById(fz.produtor_id)?.nome||""} · ${fz.nome} · ${E}`:"Escolha produtor, fazenda e estádio na Comparação lado a lado.";
+    $(pre+"_ctx").textContent=fz&&E?`${prodById(fz.produtor_id)?.nome||""} · ${fz.nome} · ${E}`:"Escolha produtor, fazenda, talhão e estádio na Comparação lado a lado.";
     $(pre+"_grid").style.setProperty("--n",TR.length);
     $(pre+"_grid").innerHTML=TR.map(t=>`<div class="hd" style="background:${COL[t]}"><span>${esc(t)}</span><b>${nome}</b>${canUp()?`<span class="adds"><button type="button" class="add" data-cadd="${tipo}" data-t="${esc(t)}">${url(t)?"Trocar foto":"+ Adicionar foto"}</button></span>`:""}</div>`).join("")+
       TR.map(t=>{const r=rows.find(x=>x.tratamento===t),u=url(t);
@@ -638,13 +648,13 @@ $("compFile").addEventListener("change",async e=>{const f=e.target.files[0];e.ta
   }catch(err){toast("Não foi possível salvar: "+err.message,1)}});
 for(const[pre]of COMP){
   $(pre+"_grid").addEventListener("click",e=>{const db=e.target.closest("button.del");if(db){e.stopPropagation();return delFoto(db)}
-    const ab=e.target.closest("button[data-cadd]");if(ab){if(!$("cF").value||!$("cE").value)return toast("Escolha produtor, fazenda e estádio na Comparação lado a lado.",1);CQ={tipo:ab.dataset.cadd,t:ab.dataset.t};$("compFile").click();return}
+    const ab=e.target.closest("button[data-cadd]");if(ab){if(!$("cF").value||!$("cE").value)return toast("Escolha produtor, fazenda, talhão e estádio na Comparação lado a lado.",1);CQ={tipo:ab.dataset.cadd,t:ab.dataset.t};$("compFile").click();return}
     const c=e.target.closest(".cell[data-ct]");if(!c)return;$("lbImg").src=c.querySelector("img").src;
     $("lbCap").textContent=`${c.dataset.ct} · ${c.dataset.ctipo==="grupo"?"foto em grupo":"planta individual"} · ${$("cE").value}${c.querySelector(".fn")?" · "+c.querySelector(".fn").textContent:""}`;$("lb").hidden=false});
   for(const k of["_A","_B"])$(pre+k).addEventListener("change",renderComp);
 }
 const slide=()=>{};
-$("bigGrid").addEventListener("click",e=>{const ab=e.target.closest("button.add");if(ab){e.stopPropagation();if(ab.dataset.add==="grupo"){if(!$("cF").value||!$("cE").value)return toast("Escolha produtor, fazenda e estádio na Comparação lado a lado.",1);CQ={tipo:"grupo",t:ab.dataset.t};return $("compFile").click()}return quickAdd(ab.dataset.add,ab.dataset.t)}
+$("bigGrid").addEventListener("click",e=>{const ab=e.target.closest("button.add");if(ab){e.stopPropagation();if(ab.dataset.add==="grupo"){if(!$("cF").value||!$("cE").value)return toast("Escolha produtor, fazenda, talhão e estádio na Comparação lado a lado.",1);CQ={tipo:"grupo",t:ab.dataset.t};return $("compFile").click()}return quickAdd(ab.dataset.add,ab.dataset.t)}
   const gc=e.target.closest(".cell[data-ct]");if(gc){$("lbImg").src=gc.querySelector("img").src;$("lbCap").textContent=`${gc.dataset.ct} · foto em grupo · ${$("cE").value}${gc.querySelector(".fn")?" · "+gc.querySelector(".fn").textContent:""}`;$("lb").hidden=false;return}
   const db=e.target.closest("button.del");if(db){e.stopPropagation();return delFoto(db)}
   const pc=e.target.closest(".cell[data-pl]");if(pc){$("lbImg").src=pc.querySelector("img").src;$("lbCap").textContent=`${pc.dataset.pl} · plantas inteiras · ponto ${pc.dataset.pp} · foto ${pc.dataset.pf} · ${$("cE").value}${pc.querySelector(".fn")?" · "+pc.querySelector(".fn").textContent:""}`;$("lb").hidden=false;return}
@@ -655,15 +665,15 @@ $("lb").addEventListener("click",()=>{$("lb").hidden=true;$("lbImg").src=""});
 
 /* ====================== planilha base ====================== */
 $("dlForm").addEventListener("submit",e=>{e.preventDefault();const pid=$("dP").value,E=$("dE").value,D=$("dD").value;const p=prodById(pid);
-  const fz=FAZ.filter(f=>f.produtor_id===pid);if(!fz.length)return toast("Cadastre ao menos uma fazenda para este produtor.",1);
-  const H=["Produtor","Fazenda","Tratamento","Estadio","Data","DAE","Ponto","Medicao","Altura_cm","Plantas_no_metro","Observacoes"],rows=[H];
+  const fz=FAZ.filter(f=>f.produtor_id===pid).sort((x,y)=>x.nome_base.localeCompare(y.nome_base,"pt")||(x.talhao||"").localeCompare(y.talhao||"","pt",{numeric:true}));if(!fz.length)return toast("Cadastre ao menos uma fazenda para este produtor.",1);
+  const H=["Produtor","Fazenda","Talhao","Tratamento","Estadio","Data","DAE","Ponto","Medicao","Altura_cm","Plantas_no_metro","Observacoes"],rows=[H];
   for(const f of fz)for(const t of TR)for(let pt=1;pt<=NPT;pt++)for(let k=1;k<=NPL;k++){const ex=PL.find(r=>r.fazenda_id===f.id&&r.tratamento===t&&r.estadio===E&&r.ponto===pt&&r.planta===k);
-    rows.push([p.nome,f.nome,t,E,D||"",daysBetween(f.data_emergencia,D)??"",pt,k,ex?.altura_cm??"",ex?.estande_pl_m??"",""])}
-  const ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[22,22,12,9,12,6,7,9,11,16,30].map(w=>({wch:w}));ws["!autofilter"]={ref:`A1:K${rows.length}`};
+    rows.push([p.nome,f.nome_base,f.talhao||"",t,E,D||"",daysBetween(f.data_emergencia,D)??"",pt,k,ex?.altura_cm??"",ex?.estande_pl_m??"",""])}
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[22,22,14,12,9,12,6,7,9,11,16,30].map(w=>({wch:w}));ws["!autofilter"]={ref:`A1:L${rows.length}`};
   const ins=XLSX.utils.aoa_to_sheet([["Planilha base — Projeto Estruturação de Plantas (Grower)"],[""],["Produtor",p.nome],["Estádio",E],["Data",D||"(preencher na coluna Data)"],[""],
     ["Como preencher"],["• Cada tratamento tem 3 pontos amostrados. Em cada ponto há 5 medições (Medicao 1 a 5) = 15 linhas por tratamento."],["• Altura_cm: altura da planta n\u00ba 1 a 5 do ponto, do solo ao ápice, em centímetros."],
-    ["• Plantas_no_metro: número de plantas contadas no 1º, 2º, 3º, 4º e 5º metro de linha do ponto (5 metros por ponto)."],["• O estande (plantas/m) do ponto é a média dos 5 metros; o do tratamento é a média dos 3 pontos."],["• Não altere as colunas Produtor, Fazenda, Tratamento, Ponto e Medicao."],
-    ["• DAE é calculado pela data de emergência cadastrada; pode ser preenchido à mão."],["• Linhas sem altura e sem estande são ignoradas no envio."],[""],["Fazendas"],["Fazenda","Município","UF","Espaçamento (cm)","Emergência"],
+    ["• Plantas_no_metro: número de plantas contadas no 1º, 2º, 3º, 4º e 5º metro de linha do ponto (5 metros por ponto)."],["• O estande (plantas/m) do ponto é a média dos 5 metros; o do tratamento é a média dos 3 pontos."],["• Não altere as colunas Produtor, Fazenda, Talhao, Tratamento, Ponto e Medicao."],
+    ["• DAE é calculado pela data de emergência cadastrada; pode ser preenchido à mão."],["• Linhas sem altura e sem estande são ignoradas no envio."],[""],["Fazendas"],["Fazenda · talhão","Município","UF","Espaçamento (cm)","Emergência"],
     ...fz.map(f=>[f.nome,f.municipio||"",f.uf||"",f.espacamento_cm??"",f.data_emergencia||""])]);ins["!cols"]=[{wch:30},{wch:28},{wch:6},{wch:16},{wch:12}];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Avaliacao");XLSX.utils.book_append_sheet(wb,ins,"Instrucoes");
   XLSX.writeFile(wb,`Planilha_${slug(p.nome)}_${E}${D?"_"+D:""}.xlsx`);toast("Planilha gerada.")});
@@ -676,7 +686,7 @@ $("fx").addEventListener("change",async e=>{const f=e.target.files[0];e.target.v
       r.Altura_cm=num(r.Altura_cm);r.Estande_pl_m=num(r.Plantas_no_metro);if(r.Altura_cm==null&&r.Estande_pl_m==null)return;
       const miss=REQ.filter(k=>r[k]===""||r[k]==null);if(!miss.length&&!TR.some(t=>t.toLowerCase().replace(/\s/g,"")===String(r.Tratamento).toLowerCase().replace(/\s/g,"")))return bad.push(`linha ${i+2}: tratamento "${r.Tratamento}" não faz parte do experimento (use ${TR.join(", ")})`);if(!miss.length&&(num(r.Ponto)<1||num(r.Ponto)>10||num(r.Medicao)<1||num(r.Medicao)>50))return bad.push(`linha ${i+2}: Ponto ou Medicao inválido`);if(miss.length)return bad.push(`linha ${i+2}: falta ${miss.join(", ")}`);
       if(r.Altura_cm!=null&&(r.Altura_cm<=0||r.Altura_cm>250))bad.push(`linha ${i+2}: altura ${r.Altura_cm} cm fora do esperado`);
-      rows.push({Produtor:String(r.Produtor),Fazenda:String(r.Fazenda),Tratamento:String(r.Tratamento),Estadio:String(r.Estadio),Data:isoDate(r.Data),DAE:num(r.DAE),
+      rows.push({Produtor:String(r.Produtor),Fazenda:String(r.Fazenda),Talhao:String(r.Talhao??"").trim(),Tratamento:String(r.Tratamento),Estadio:String(r.Estadio),Data:isoDate(r.Data),DAE:num(r.DAE),
         Ponto:num(r.Ponto),Planta:num(r.Medicao),Altura_cm:r.Altura_cm,Estande_pl_m:r.Estande_pl_m,Observacoes:r.Observacoes||""})});
     if(bad.length)return $("sendRes").innerHTML=`<b style="color:#c0392b">Corrija antes de enviar:</b><br>${bad.slice(0,8).map(esc).join("<br>")}`;
     if(!rows.length)return toast("Nenhuma linha com altura ou estande preenchidos.",1);
@@ -687,7 +697,7 @@ $("fx").addEventListener("change",async e=>{const f=e.target.files[0];e.target.v
 
 /* ====================== edição on-line ====================== */
 const trOrd=t=>TR.indexOf(t);
-function fillEditSel(){setSel($("eP"),opts(prodOpts(),"Todos"));setSel($("eF"),opts(fazOpts($("eP").value),"Todas"));
+function fillEditSel(){setSel($("eP"),opts(prodOpts(),"Todos"));fillFT("e",true);
   const ss=ordSt([...PL.map(r=>r.estadio),...GC.map(r=>r.estadio)]);setSel($("eE"),opts(ORD.filter(e=>ss.includes(e)).concat(ORD.filter(e=>!ss.includes(e))),"Todos"));
   if(!$("eE").dataset.init&&ss.length){$("eE").value=$("sE").value||ss.at(-1);$("eE").dataset.init=1}}
 const edRows=()=>{const P=$("eP").value,F=$("eF").value,E=$("eE").value;
@@ -749,27 +759,28 @@ $("edGc").addEventListener("click",async e=>{const b=e.target.closest("[data-del
   const tr=b.closest("tr"),K=KIND[tr.dataset.kind||""],r=K.arr().find(x=>String(x.id)===b.dataset.delgc);
   const{error}=await SB.from(K.tab).delete().eq("id",r.id);if(error)return toast(error.message,1);
   await SB.storage.from("fotos").remove([r.foto_path,r.mapa_path].filter(Boolean));toast("Foto excluída.");await loadDB()});
-$("eP").addEventListener("change",()=>{setSel($("eF"),opts(fazOpts($("eP").value),"Todas"));renderEditar()});
+$("eP").addEventListener("change",()=>{fillFT("e",true);renderEditar()});
+$("eFz").addEventListener("change",()=>{fillFT("e",true);renderEditar()});
 for(const id of["eF","eE"])$(id).addEventListener("change",renderEditar);
 
 /* ====================== cadastro ====================== */
 function renderCadastro(){
   const ro=PAPEL==="leitor";
-  $("prTab").innerHTML="<tr><th>Produtor</th><th class='tl'>Fazendas</th><th></th></tr>"+PROD.map(p=>`<tr><td>${esc(p.nome)}${p.contato?`<br><small>${esc(p.contato)}</small>`:""}</td><td class="tl">${FAZ.filter(f=>f.produtor_id===p.id).length}</td><td>${ro?"":`<button class="mini" data-pr="${esc(p.id)}" type="button">Editar</button>`}</td></tr>`).join("");
-  $("fzTab").innerHTML="<tr><th>Fazenda</th><th class='tl'>Produtor</th><th class='tl'>Local</th><th>Esp.</th><th>Emerg.</th><th></th></tr>"+FAZ.map(f=>`<tr><td>${esc(f.nome)}</td><td class="tl">${esc(prodById(f.produtor_id)?.nome||"")}</td><td class="tl">${esc([f.municipio,f.uf].filter(Boolean).join("/"))}</td><td>${f.espacamento_cm??"–"}</td><td>${f.data_emergencia?esc(new Date(f.data_emergencia+"T12:00").toLocaleDateString("pt-BR")):"–"}</td><td>${ro?"":`<button class="mini" data-fz="${esc(f.id)}" type="button">Editar</button>`}</td></tr>`).join("");
+  $("prTab").innerHTML="<tr><th>Produtor</th><th class='tl'>Fazendas</th><th class='tl'>Talhões</th><th></th></tr>"+PROD.map(p=>`<tr><td>${esc(p.nome)}${p.contato?`<br><small>${esc(p.contato)}</small>`:""}</td><td class="tl">${fzNames(p.id).length}</td><td class="tl">${FAZ.filter(f=>f.produtor_id===p.id).length}</td><td>${ro?"":`<button class="mini" data-pr="${esc(p.id)}" type="button">Editar</button>`}</td></tr>`).join("");
+  $("fzTab").innerHTML="<tr><th>Fazenda</th><th class='tl'>Talhão</th><th class='tl'>Produtor</th><th class='tl'>Local</th><th>Esp.</th><th>Emerg.</th><th></th></tr>"+[...FAZ].sort((x,y)=>(prodById(x.produtor_id)?.nome||"").localeCompare(prodById(y.produtor_id)?.nome||"","pt")||x.nome_base.localeCompare(y.nome_base,"pt")||(x.talhao||"").localeCompare(y.talhao||"","pt",{numeric:true})).map(f=>`<tr><td>${esc(f.nome_base)}</td><td class="tl">${esc(f.talhao||"–")}</td><td class="tl">${esc(prodById(f.produtor_id)?.nome||"")}</td><td class="tl">${esc([f.municipio,f.uf].filter(Boolean).join("/"))}</td><td>${f.espacamento_cm??"–"}</td><td>${f.data_emergencia?esc(new Date(f.data_emergencia+"T12:00").toLocaleDateString("pt-BR")):"–"}</td><td>${ro?"":`<button class="mini" data-fz="${esc(f.id)}" type="button">Editar</button><button class="mini" data-fzt="${esc(f.id)}" type="button">+ Talhão</button>`}</td></tr>`).join("");
 }
 $("prTab").addEventListener("click",e=>{const p=prodById(e.target.dataset?.pr);if(!p)return;$("prId").value=p.id;$("prNome").value=p.nome;$("prCont").value=p.contato||"";$("prNome").focus()});
-$("fzTab").addEventListener("click",e=>{const f=fazById(e.target.dataset?.fz);if(!f)return;$("fzId").value=f.id;$("fzP").value=f.produtor_id;$("fzNome").value=f.nome;$("fzMun").value=f.municipio||"";$("fzUF").value=f.uf||"";
-  $("fzCult").value=f.cultivar||"";$("fzSem").value=f.data_semeadura||"";$("fzEme").value=f.data_emergencia||"";$("fzEsp").value=f.espacamento_cm??"";$("fzNome").focus()});
+$("fzTab").addEventListener("click",e=>{const nt=e.target.dataset?.fzt,f=fazById(e.target.dataset?.fz||nt);if(!f)return;$("fzId").value=nt?"":f.id;$("fzP").value=f.produtor_id;$("fzNome").value=f.nome_base;$("fzTal").value=nt?"":f.talhao||"";if(nt)setTimeout(()=>{$("fzTal").focus();toast(`Novo talhão em ${f.nome_base}: digite o nome do talhão e salve.`)},0);$("fzMun").value=f.municipio||"";$("fzUF").value=f.uf||"";
+  $("fzCult").value=f.cultivar||"";$("fzSem").value=f.data_semeadura||"";$("fzEme").value=f.data_emergencia||"";$("fzEsp").value=f.espacamento_cm??"";if(!nt)$("fzNome").focus()});
 $("prodForm").addEventListener("submit",async e=>{e.preventDefault();if(MODE==="demo")return toast("No modo de exemplo nada é salvo.",1);
   const row={nome:$("prNome").value.trim(),contato:$("prCont").value.trim()||null},id=$("prId").value;
   const{error}=id?await SB.from("produtores").update(row).eq("id",id):await SB.from("produtores").insert(row);
   if(error)return toast(/duplicate/i.test(error.message)?"Já existe um produtor com esse nome.":error.message,1);toast("Produtor salvo.");e.target.reset();$("prId").value="";await loadDB()});
 $("fazForm").addEventListener("submit",async e=>{e.preventDefault();if(MODE==="demo")return toast("No modo de exemplo nada é salvo.",1);
-  const row={produtor_id:$("fzP").value,nome:$("fzNome").value.trim(),municipio:$("fzMun").value.trim()||null,uf:$("fzUF").value.trim().toUpperCase()||null,cultivar:$("fzCult").value.trim()||null,
+  const row={produtor_id:$("fzP").value,nome:$("fzNome").value.trim(),talhao:$("fzTal").value.trim()||null,municipio:$("fzMun").value.trim()||null,uf:$("fzUF").value.trim().toUpperCase()||null,cultivar:$("fzCult").value.trim()||null,
     data_semeadura:$("fzSem").value||null,data_emergencia:$("fzEme").value||null,espacamento_cm:num($("fzEsp").value)},id=$("fzId").value;
   const{error}=id?await SB.from("fazendas").update(row).eq("id",id):await SB.from("fazendas").insert(row);
-  if(error)return toast(/duplicate/i.test(error.message)?"Este produtor já tem uma fazenda com esse nome.":error.message,1);toast("Fazenda salva.");e.target.reset();$("fzId").value="";await loadDB()});
+  if(error)return toast(/duplicate/i.test(error.message)?"Este produtor já tem essa fazenda com esse talhão (ou sem talhão). Use outro nome de talhão.":error.message,1);toast(row.talhao?`Talhão ${row.talhao} da ${row.nome} salvo.`:"Fazenda salva.");e.target.reset();$("fzId").value="";await loadDB()});
 
 /* ====================== equipe (admin) ====================== */
 async function adminCall(body){const{data,error}=await SB.functions.invoke("gerenciar-usuario",{body});
@@ -831,8 +842,10 @@ $("sPb").addEventListener("click",e=>{e.stopPropagation();const o=$("sP").hidden
 document.addEventListener("click",e=>{if(!$("sP").hidden&&!e.target.closest("#sPw")){$("sP").hidden=true;$("sPb").setAttribute("aria-expanded","false")}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sP").hidden){$("sP").hidden=true;$("sPb").focus()}});
 for(const id of["sF","sE","locA"])$(id).addEventListener("change",renderPainel);
-$("uP").addEventListener("change",()=>setSel($("uF"),opts(fazOpts($("uP").value))));
-$("cP").addEventListener("change",()=>{setSel($("cF"),opts(fazOpts($("cP").value)));fillSelects();renderFotos()});
+$("uP").addEventListener("change",()=>{fillFT("u");$("uF").dispatchEvent(new Event("change"))});
+$("uFz").addEventListener("change",()=>{fillFT("u");$("uF").dispatchEvent(new Event("change"))});
+$("cP").addEventListener("change",()=>{fillFT("c");fillSelects();renderFotos()});
+$("cFz").addEventListener("change",()=>{fillFT("c");fillSelects();renderFotos()});
 $("cF").addEventListener("change",()=>{fillSelects();renderFotos()});
 for(const id of["cE","cMode","pA","pB","pS","pS2","pMode"])$(id).addEventListener("change",renderFotos);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",renderPainel);
