@@ -136,7 +136,7 @@ function renderPainel(){
   $("title").textContent=!isNaN(dgc)?`Maxcel ${dgc>=0?"fechou":"abriu"} ${fmt(Math.abs(dgc),0)}% ${dgc>=0?"mais":"menos"} a entrelinha que o Controle em ${E}`:
     !isNaN(dh)?`Maxcel com altura ${fmt(Math.abs(dh),0)}% ${dh>=0?"maior":"menor"} que o Controle em ${E}`:"Estruturação de plantas de soja";
   /* KPIs */
-  const K=[["Grau de cover (média das fotos)",ge,"cobertura_pct","%",1],["Altura média",pe,"altura_cm","cm",1],["Estande",pe,"estande_pl_m","pl/m",1],["População",pe,"pop_ha","mil pl/ha",0]];
+  const K=[["Ground Cover (média das fotos)",ge,"cobertura_pct","%",1],["Altura média",pe,"altura_cm","cm",1],["Estande",pe,"estande_pl_m","pl/m",1],["População",pe,"pop_ha","mil pl/ha",0]];
   $("kpis").innerHTML=K.map(([n,a,k,u,d])=>{let m=meanT(a,"Maxcel",k),c=meanT(a,"Controle",k),x=dlt(a,"Maxcel",k);if(k==="pop_ha"){m/=1000;c/=1000}
     return`<div class="k"><div class="l">${n} · Maxcel · ${esc(E)}</div><div class="v">${fmt(m,d)} <span style="font-size:18px">${u}</span></div>
     <div class="d ${cls(x)}">${pct(x)} vs Controle</div><div class="l">Controle: ${fmt(c,d)} ${u}</div></div>`}).join("");
@@ -153,13 +153,13 @@ function renderPainel(){
       scales:{x:{grid:{display:false}},y:{beginAtZero:true,title:{display:true,text:"cm"}}}}});
   $("plT").textContent=`Altura por planta em ${E}${$("plCmp").value?` · ${$("plCmp").value} vs Controle`:""}`;
   renderPF(E);
-  /* grau de cover por amostra */
-  $("gcbT").textContent=`Grau de cover em ${E}`;
+  /* Ground Cover por amostra */
+  $("gcbT").textContent=`Ground Cover em ${E}`;
   $("legGC").innerHTML=legH(desc(TR,t=>meanT(ge,t,"cobertura_pct")));const oG=desc(TRV(),t=>meanT(ge,t,"cobertura_pct")),gs=oG.map(t=>st(ge.filter(r=>r.tratamento===t).map(r=>r.cobertura_pct)));
   const gpts=Object.values(by(ge,r=>r.fazenda_id+"|"+(r.amostra||1)+"|"+(r.foto||1))).map(a=>({type:"line",showLine:false,label:"Foto",pointRadius:4,pointBackgroundColor:"#16231acc",pointBorderColor:"#fff",order:1,
     data:oG.map(t=>a.find(r=>r.tratamento===t)?.cobertura_pct??null)}));
   mk("cGCb",{type:"bar",plugins:[errPlug],data:{labels:oG,datasets:[{data:gs.map(s=>isNaN(s.m)?null:+s.m.toFixed(1)),sd:gs.map(s=>s.sd),backgroundColor:oG.map(t=>COL[t]+"cc"),borderRadius:6,order:2},...gpts]},
-    options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{filter:i=>i.datasetIndex===0,callbacks:{label:c=>`grau de cover ${fmt(c.raw)}% ± ${fmt(gs[c.dataIndex].sd)} (n=${gs[c.dataIndex].n} fotos)`}}},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{filter:i=>i.datasetIndex===0,callbacks:{label:c=>`Ground Cover ${fmt(c.raw)}% ± ${fmt(gs[c.dataIndex].sd)} (n=${gs[c.dataIndex].n} fotos)`}}},
       scales:{x:{grid:{display:false}},y:{beginAtZero:true,max:100,title:{display:true,text:"% de fechamento"}}}}});
   /* comparação por local */
   renderLoc(pe,ge,E);
@@ -192,12 +192,12 @@ function renderPainel(){
     `<tr><td>Envie mais de um estádio para ver a taxa de crescimento.</td></tr>`;
   /* resumo por tratamento */
   $("tabT").textContent=`Resumo por tratamento · ${E}`;$("tabH").textContent="Média ± desvio padrão · Δ% em relação ao Controle · CV% da altura entre plantas";
-  const R=[["Grau de cover (%)",ge,"cobertura_pct"],["Altura (cm)",pe,"altura_cm"],["Estande (pl/m)",pe,"estande_pl_m"]];
+  const R=[["Ground Cover (%)",ge,"cobertura_pct"],["Altura (cm)",pe,"altura_cm"],["Estande (pl/m)",pe,"estande_pl_m"]];
   $("tab").innerHTML=`<tr><th>Tratamento</th>${R.map(x=>`<th>${x[0]}</th><th>Δ%</th>`).join("")}<th>CV% altura</th><th>Plantas</th></tr>`+TR.map(t=>{
     const a=pe.filter(r=>r.tratamento===t);return`<tr><td><span class="dot" style="background:${COL[t]}"></span>${t}</td>${R.map(([,rows,k])=>{const s=st(rows.filter(r=>r.tratamento===t).map(r=>r[k])),x=dlt(rows,t,k);
       return`<td>${fmt(s.m)}${s.n>1?" ± "+fmt(s.sd):""}</td><td class="${t==="Controle"?"eq":cls(x)}">${t==="Controle"?"—":pct(x)}</td>`}).join("")}<td>${fmt(st(a.map(r=>r.altura_cm)).cv)}</td><td>${a.length}</td></tr>`}).join("");
   /* por fazenda */
-  $("tab2H").textContent=`${E} · grau de cover médio (%) e altura média (cm) por tratamento`;
+  $("tab2H").textContent=`${E} · Ground Cover médio (%) e altura média (cm) por tratamento`;
   const fz=ordFaz([...new Set([...pe,...ge].map(r=>r.fazenda_id))]);
   $("tab2").innerHTML=`<tr><th>Produtor · Fazenda</th>${TR.map(t=>`<th><span class="dot" style="background:${COL[t]}"></span>${t}<br><small>GC % · alt. cm</small></th>`).join("")}<th>Maxcel vs Ctrl (GC)</th></tr>`+
     fz.map(id=>{const f=fazById(id),a=pe.filter(r=>r.fazenda_id===id),g=ge.filter(r=>r.fazenda_id===id),x=dlt(g,"Maxcel","cobertura_pct");
@@ -329,7 +329,7 @@ function soyKeep(veg,w,h,R,band){
 const soyOpt=()=>({on:!$("soyOn")||$("soyOn").checked});
 /* distância de um pixel até o centro da linha de plantio mais próxima, em fração do espaçamento (0 = em cima da linha, 0,5 = meio da entrelinha) */
 function rowDist(R,x,y){const sw=(R.v1-R.v0)/R.K,v=x*R.dx+y*R.dy,k=Math.min(R.K-1,Math.max(0,Math.floor((v-R.v0)/sw))),g=R.S[k],u=(x*g.c+y*g.sn-g.u0)/R.B;let e=1e9;for(const c of g.cen){const d=Math.abs(u-c);if(d<e)e=d}return e/g.L}
-/* Grau de cover = fechamento da entrelinha pela soja.
+/* Ground Cover = fechamento da entrelinha pela soja.
    1) acha as linhas de plantio na foto; 2) monta a curva média da densidade de verde em função da distância até a linha
    (todas as linhas da foto juntas); 3) a largura do dossel vai até onde a curva cai à metade da densidade da linha;
    o verde além disso (mato na entrelinha) não entra; 4) fechamento = largura do dossel ÷ espaçamento cadastrado. */
@@ -376,7 +376,7 @@ let AUTO_DONE=false,RECALC_ON=false;
 async function recalcGC(auto=false){if(MODE==="demo")return toast("Disponível só com o banco conectado.",1);if(RECALC_ON)return;
   const recs=[...GC.map(r=>({r,tab:"fotos_cobertura"})),...GER.map(r=>({r,tab:"fotos_gerais"}))].filter(x=>x.r.foto_path&&URL_[x.r.foto_path]&&(!auto||!/-fe\d*\.png$/.test(x.r.mapa_path||"")));
   if(!recs.length){if(!auto)toast("Nenhuma foto de Ground Cover para recalcular.",1);return}
-  if(auto)toast(`Atualizando o grau de cover de ${recs.length} foto(s) pelo fechamento da entrelinha…`);RECALC_ON=true;
+  if(auto)toast(`Atualizando o Ground Cover de ${recs.length} foto(s) pelo fechamento da entrelinha…`);RECALC_ON=true;
   const b=$("recalc");b.disabled=true;let ok=0;const stamp=Date.now();
   try{for(const{r,tab}of recs){b.textContent=`Recalculando ${ok+1}/${recs.length}…`;
       const img=await createImageBitmap(await (await fetch(URL_[r.foto_path],{cache:"no-store"})).blob());const s={img,co:document.createElement("canvas"),cn:document.createElement("canvas")};
@@ -413,7 +413,7 @@ $("saveFoto").addEventListener("click",async()=>{
       for(const[p,b,ct]of[[base+".jpg",jpg,"image/jpeg"],[base+"-ndvi-fe.png",png,"image/png"]]){const{error}=await SB.storage.from("fotos").upload(p,b,{upsert:true,contentType:ct});if(error)throw error}
       const{error}=await SB.from("fotos_cobertura").upsert({fazenda_id:fid,tratamento_id:trId,estadio:e,amostra:a,foto:fo,arquivo:s.file.name,data:dt,dae:daysBetween(f?.data_emergencia,dt),foto_path:base+".jpg",mapa_path:base+"-ndvi-fe.png",
         cobertura_pct:+s.cov.toFixed(2),indice_medio:+s.idx.toFixed(4),limiar:s.lim,atualizado_em:new Date().toISOString()},{onConflict:"fazenda_id,tratamento_id,estadio,amostra,foto"});if(error)throw error}
-    toast(`Salvo: ${t} · ${e} · ${SAMP.length} foto(s) · grau de cover ${$("covOut").textContent}.`);$("uFile").value="";$("anal").hidden=true;SAMP=[];$("samp").innerHTML="";
+    toast(`Salvo: ${t} · ${e} · ${SAMP.length} foto(s) · Ground Cover ${$("covOut").textContent}.`);$("uFile").value="";$("anal").hidden=true;SAMP=[];$("samp").innerHTML="";
     const pid=$("uP").value;await loadDB();$("cP").value=pid;setSel($("cF"),opts(fazOpts(pid)));$("cF").value=fid;fillSelects();$("cE").value=e;renderFotos();
   }catch(err){toast("Não foi possível salvar: "+err.message,1)}finally{$("saveFoto").disabled=false}});
 
@@ -431,7 +431,7 @@ function renderTrSel(){if($("trSel").childElementCount)return;
   $("trSel").addEventListener("change",renderFotos);$("trAll").onclick=()=>{$("trSel").querySelectorAll("input").forEach(i=>i.checked=true);renderFotos()}}
 const delB=(k,id,inline)=>PAPEL==="admin"&&MODE!=="demo"?`<button type="button" class="del${inline?" inl":""}" data-delk="${k}" data-delid="${esc(id)}" title="Excluir esta foto">Excluir</button>`:"";
 const rotB=(k,id)=>(PAPEL==="admin"||PAPEL==="avaliador")&&MODE!=="demo"?`<button type="button" class="rot" data-rotk="${k}" data-rotid="${esc(id)}" title="Girar 90° no sentido horário">↻ Girar</button>`:"";
-/* refaz o falso NDVI e o grau de cover de uma foto de Ground Cover depois de girar/recortar, e grava no banco (vale para o painel) */
+/* refaz o falso NDVI e o Ground Cover de uma foto de Ground Cover depois de girar/recortar, e grava no banco (vale para o painel) */
 async function gcRedo(k,r,canvas,stamp){if(k!==""&&k!=="geral")return{};const s={img:canvas,co:document.createElement("canvas"),cn:document.createElement("canvas"),esp:num(fazById(r.fazenda_id)?.espacamento_cm)||50};
   analyze(s,num(r.limiar)??20,{on:true});const png=await new Promise(res=>s.cn.toBlob(res,"image/png")),np=r.foto_path.replace(/(-[rc]\d+)*\.\w+$/,"")+`-ndvi-fe${stamp}.png`;
   const{error}=await SB.storage.from("fotos").upload(np,png,{upsert:true,contentType:"image/png"});if(error)throw error;
@@ -556,7 +556,7 @@ async function cropFoto(b){const K=KIND[b.dataset.cropk],r=K&&K.arr().find(x=>x.
     const{error:e1}=await SB.storage.from("fotos").upload(np,out,{upsert:true,contentType:"image/jpeg"});if(e1)throw e1;
     const k=b.dataset.cropk,upd={foto_path:np,...await gcRedo(k,{...r,foto_path:np},cc,stamp)};
     const{error}=await SB.from(K.tab).update(upd).eq("id",r.id);if(error)throw error;await SB.storage.from("fotos").remove([r.foto_path,...(upd.mapa_path&&r.mapa_path?[r.mapa_path]:[])]);
-    toast(upd.cobertura_pct!=null?`Foto recortada · grau de cover recalculado: ${fmt(upd.cobertura_pct)}%.`:"Foto recortada.");await loadDB()}
+    toast(upd.cobertura_pct!=null?`Foto recortada · Ground Cover recalculado: ${fmt(upd.cobertura_pct)}%.`:"Foto recortada.");await loadDB()}
   catch(err){toast("Não foi possível recortar: "+err.message,1)}}
 document.addEventListener("click",e=>{const cb=e.target.closest&&e.target.closest("button.crop");if(cb){e.stopPropagation();e.preventDefault();cropFoto(cb)}},true);
 async function delFoto(b){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Confirmar exclusão";b.classList.add("sure");setTimeout(()=>{if(b.isConnected&&b.dataset.sure==="1"){b.dataset.sure="";b.textContent="Excluir";b.classList.remove("sure")}},5000);return}
@@ -580,7 +580,7 @@ function renderFotos(){
   $("geral").hidden=!G;if(G)$("geral").innerHTML=`<div class="gcap"><h3>Foto geral · todas as parcelas</h3>${delB("geral",G.id,1)}<span>cobertura na foto geral <b>${fmt(G.cobertura_pct)}%</b></span>${ms.n?`<span>média das amostras de todos os tratamentos <b>${fmt(ms.m)}%</b></span>`:""}</div>
     ${gu?`<div class="gimg" data-geral="1"><img src="${esc(gu)}" alt="Foto geral"></div>`:""}`;$("bigGrid").style.setProperty("--n",Math.max(ts.length,1));
   const gcs=GC.filter(r=>r.fazenda_id===$("cF").value&&r.estadio===$("cE").value),nA=NPT,nFo=Math.min(NFT,Math.max(1,...gcs.map(r=>r.foto||1)));
-  let h=ts.map(t=>{const S=st(gcRows(t).map(r=>r.cobertura_pct));return`<div class="hd" style="background:${COL[t]}"><span>${esc(t)}</span><b>${isNaN(S.m)?"–":fmt(S.m)+"%"}</b><span>${S.n?`grau de cover · ${S.n} foto(s)${S.n>1?` · ± ${fmt(S.sd)}`:""}`:"sem fotos"}</span>${canUp()?`<span class="adds"><button type="button" class="add" data-add="am" data-t="${esc(t)}">+ 9 fotos Ground Cover</button><button type="button" class="add" data-add="plantas" data-t="${esc(t)}">+ Plantas inteiras</button><button type="button" class="add" data-add="grupo" data-t="${esc(t)}">+ Foto em grupo</button></span>`:""}</div>`}).join("");
+  let h=ts.map(t=>{const S=st(gcRows(t).map(r=>r.cobertura_pct));return`<div class="hd" style="background:${COL[t]}"><span>${esc(t)}</span><b>${isNaN(S.m)?"–":fmt(S.m)+"%"}</b><span>${S.n?`Ground Cover · ${S.n} foto(s)${S.n>1?` · ± ${fmt(S.sd)}`:""}`:"sem fotos"}</span>${canUp()?`<span class="adds"><button type="button" class="add" data-add="am" data-t="${esc(t)}">+ 9 fotos Ground Cover</button><button type="button" class="add" data-add="plantas" data-t="${esc(t)}">+ Plantas inteiras</button><button type="button" class="add" data-add="grupo" data-t="${esc(t)}">+ Foto em grupo</button></span>`:""}</div>`}).join("");
   const pfs=PF.filter(r=>r.fazenda_id===$("cF").value&&r.estadio===$("cE").value),nP=pfs.length?NPT:0,nPF=Math.min(NFT,Math.max(1,...pfs.map(r=>r.foto||1)));
   const fn=r=>r&&r.arquivo?`<span class="fn" title="${esc(r.arquivo)}">${esc(r.arquivo)}</span>`:"";
   if(nP)h+=`<div class="sec">Plantas inteiras</div>`;
@@ -649,7 +649,7 @@ $("bigGrid").addEventListener("click",e=>{const ab=e.target.closest("button.add"
   const db=e.target.closest("button.del");if(db){e.stopPropagation();return delFoto(db)}
   const pc=e.target.closest(".cell[data-pl]");if(pc){$("lbImg").src=pc.querySelector("img").src;$("lbCap").textContent=`${pc.dataset.pl} · plantas inteiras · ponto ${pc.dataset.pp} · foto ${pc.dataset.pf} · ${$("cE").value}${pc.querySelector(".fn")?" · "+pc.querySelector(".fn").textContent:""}`;$("lb").hidden=false;return}
   const c=e.target.closest(".cell[data-t]");if(!c)return;const g=gcRows(c.dataset.t).find(r=>(r.amostra||1)===+c.dataset.a&&(r.foto||1)===+(c.dataset.f||1));
-  const u=URL_[$("cMode").value==="mapa"?g.mapa_path:g.foto_path];if(!u)return;$("lbImg").src=u;$("lbCap").textContent=`${g.tratamento} · ponto ${g.amostra||1} · foto ${g.foto||1} · ${g.estadio}${g.arquivo?" · "+g.arquivo:""} · grau de cover ${fmt(g.cobertura_pct)}%`;$("lb").hidden=false});
+  const u=URL_[$("cMode").value==="mapa"?g.mapa_path:g.foto_path];if(!u)return;$("lbImg").src=u;$("lbCap").textContent=`${g.tratamento} · ponto ${g.amostra||1} · foto ${g.foto||1} · ${g.estadio}${g.arquivo?" · "+g.arquivo:""} · Ground Cover ${fmt(g.cobertura_pct)}%`;$("lb").hidden=false});
 $("geral").addEventListener("click",e=>{const db=e.target.closest("button.del");if(db)return delFoto(db);if(!e.target.closest("[data-geral]"))return;$("lbImg").src=e.target.closest("[data-geral]").querySelector("img").src;$("lbCap").textContent="Foto geral · todas as parcelas";$("lb").hidden=false});
 $("lb").addEventListener("click",()=>{$("lb").hidden=true;$("lbImg").src=""});
 
@@ -705,7 +705,7 @@ function renderEditar(){
   const gg=GER.filter(r=>(!F||r.fazenda_id===F)&&(!P||fazById(r.fazenda_id)?.produtor_id===P)&&(!E||r.estadio===E));
   const pp=PF.filter(r=>(!F||r.fazenda_id===F)&&(!P||r.produtor_id===P)&&(!E||r.estadio===E));
   const cc=FC.filter(r=>(!F||r.fazenda_id===F)&&(!P||r.produtor_id===P)&&(!E||r.estadio===E));
-  $("edGc").innerHTML=`<tr><th>Foto</th><th class="tl">Fazenda</th><th class="tl">Estádio</th><th class="tl">Tratamento</th><th>Ponto · foto</th><th class="tl">Arquivo</th><th>Grau de cover</th><th class="tl">Data</th><th></th></tr>`+
+  $("edGc").innerHTML=`<tr><th>Foto</th><th class="tl">Fazenda</th><th class="tl">Estádio</th><th class="tl">Tratamento</th><th>Ponto · foto</th><th class="tl">Arquivo</th><th>Ground Cover</th><th class="tl">Data</th><th></th></tr>`+
     [...gg.map(r=>({...r,kind:"geral",fazenda:fazById(r.fazenda_id)?.nome||""})),...pp.map(r=>({...r,kind:"plantas"})),...cc.map(r=>({...r,kind:"comp"})),...g].map(r=>`<tr data-gid="${esc(r.id)}" data-kind="${r.kind||""}"><td>${URL_[r.foto_path]?`<img class="thumb" src="${esc(URL_[r.foto_path])}" alt="">`:"–"}</td><td class="tl">${esc(r.fazenda)}</td><td class="tl">${esc(r.estadio)}</td>
       <td class="tl">${r.kind==="geral"?"<b>Foto geral</b>":`<span class="dot" style="background:${COL[r.tratamento]}"></span>${esc(r.tratamento)}${r.kind==="plantas"?" · <b>plantas inteiras</b>":r.kind==="comp"?` · <b>${r.tipo==="grupo"?"foto em grupo":"planta individual"}</b>`:""}`}</td><td>${r.kind==="geral"||r.kind==="comp"?"–":`${r.kind==="plantas"?r.ponto||1:r.amostra||1} · ${r.foto||1}`}</td><td class="tl"><small>${esc(r.arquivo||"–")}</small></td><td>${r.kind==="plantas"||r.kind==="comp"?"–":fmt(r.cobertura_pct)+"%"}</td>
       <td class="tl"><input type="date" data-gk="data" value="${esc(r.data||"")}"></td><td>${adm?`<button class="mini" type="button" data-delgc="${esc(r.id)}">Excluir</button>`:""}</td></tr>`).join("")||`<tr><td colspan="9">Nenhuma foto neste filtro.</td></tr>`;

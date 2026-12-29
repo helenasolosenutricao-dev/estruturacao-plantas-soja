@@ -6,7 +6,7 @@
 <title>Estruturação de Plantas · Soja</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <header class="band"><div class="wrap">
@@ -62,7 +62,7 @@
         <div class="card"><h2 id="plT">Altura por planta</h2><p class="h">Barras = média do tratamento ± desvio padrão · pontos = cada planta avaliada</p>
           <label class="f" style="max-width:320px">Comparar com o Controle<select id="plCmp"><option value="">Todos os produtos</option></select></label>
           <div class="legend" id="leg1"></div><div class="fig"><canvas id="cPl"></canvas></div></div>
-        <div class="card"><h2 id="gcbT">Grau de cover</h2><p class="h">Barras = média dos pontos (falso NDVI) ± desvio padrão · marcadores = cada ponto</p>
+        <div class="card"><h2 id="gcbT">Ground Cover</h2><p class="h">Barras = média dos pontos (falso NDVI) ± desvio padrão · marcadores = cada ponto</p>
           <div class="legend" id="legGC"></div><div class="fig"><canvas id="cGCb"></canvas></div></div>
       </div>
       <div class="card sect"><h2 id="pfT">Altura por produto, fazenda e produtor</h2>
@@ -71,11 +71,11 @@
       <div class="card sect"><h2 id="locT">Comparação por local</h2>
         <p class="h">Média ± desvio padrão de cada tratamento em cada fazenda no estádio selecionado. A última coluna é a média de todos os locais.</p>
         <div class="formgrid" style="max-width:520px"><label class="f">Atributo<select id="locA">
-          <option value="cobertura_pct">Grau de cover (% de fechamento)</option><option value="altura_cm">Altura de plantas (cm)</option>
+          <option value="cobertura_pct">Ground Cover (% de fechamento)</option><option value="altura_cm">Altura de plantas (cm)</option>
           <option value="estande_pl_m">Estande (plantas/m)</option><option value="pop_ha">População (mil plantas/ha)</option></select></label></div>
         <div class="legend" id="leg2"></div><div class="fig" style="min-height:380px"><canvas id="cLoc"></canvas></div>
         <div class="scroll" style="margin-top:12px"><table id="tabLoc"></table></div></div>
-      <div class="card sect"><h2>Fechamento de rua ao longo do ciclo</h2><p class="h" id="gcH">Grau de cover médio por tratamento em cada estádio</p>
+      <div class="card sect"><h2>Fechamento de rua ao longo do ciclo</h2><p class="h" id="gcH">Ground Cover médio por tratamento em cada estádio</p>
         <div class="fig"><canvas id="cGC"></canvas></div></div>
 
       <div class="grid2 sect">
@@ -101,8 +101,8 @@
 <section id="tab-fotos" class="tab" hidden><main class="band"><div class="wrap">
   <div class="card" id="upCard">
     <h2>Enviar fotos · Ground Cover por ponto e plantas inteiras</h2>
-    <p class="h">Ground Cover: selecione de uma vez as até 9 fotos do tratamento (3 fotos em cada um dos pontos 1, 2 e 3). Em ordem de nome, as fotos 1–3 vão para o ponto 1, 4–6 para o ponto 2 e 7–9 para o ponto 3; confira e ajuste o ponto e o nº da foto embaixo de cada uma. Cada foto passa pelo falso NDVI e o grau de cover do tratamento é a média das fotos. Tire a foto de cima (zenital), sempre na mesma altura. Plantas inteiras: até 3 fotos por ponto, com as 3 plantas arrancadas sobre o pano e a trena, que entra na comparação lado a lado.</p>
-    <p class="h"><b>Grau de cover = fechamento da entrelinha.</b> O sistema encontra as linhas de plantio na foto (linhas brancas tracejadas), monta a curva média da densidade de verde a partir da linha e mede até onde o dossel da soja chega (linhas amarelas, onde a curva cai à metade da densidade da linha). O mato solto na entrelinha aparece em <b style="color:#c22fb8">rosa</b> e não entra na conta. Fechamento = largura do dossel ÷ espaçamento cadastrado na fazenda (50 cm se não houver). <button class="btn ghost mini" type="button" id="recalc">Recalcular fotos já enviadas</button></p>
+    <p class="h">Ground Cover: selecione de uma vez as até 9 fotos do tratamento (3 fotos em cada um dos pontos 1, 2 e 3). Em ordem de nome, as fotos 1–3 vão para o ponto 1, 4–6 para o ponto 2 e 7–9 para o ponto 3; confira e ajuste o ponto e o nº da foto embaixo de cada uma. Cada foto passa pelo falso NDVI e o Ground Cover do tratamento é a média das fotos. Tire a foto de cima (zenital), sempre na mesma altura. Plantas inteiras: até 3 fotos por ponto, com as 3 plantas arrancadas sobre o pano e a trena, que entra na comparação lado a lado.</p>
+    <p class="h"><b>Ground Cover = fechamento da entrelinha.</b> O sistema encontra as linhas de plantio na foto (linhas brancas tracejadas), monta a curva média da densidade de verde a partir da linha e mede até onde o dossel da soja chega (linhas amarelas, onde a curva cai à metade da densidade da linha). O mato solto na entrelinha aparece em <b style="color:#c22fb8">rosa</b> e não entra na conta. Fechamento = largura do dossel ÷ espaçamento cadastrado na fazenda (50 cm se não houver). <button class="btn ghost mini" type="button" id="recalc">Recalcular fotos já enviadas</button></p>
     <div class="formgrid">
       <label class="f">Produtor<select id="uP"></select></label>
       <label class="f">Fazenda<select id="uF"></select></label>
@@ -114,7 +114,7 @@
     </div>
     <div id="anal" hidden>
       <div class="res">
-        <div><span class="big" id="covOut">–</span><span>grau de cover médio</span><small id="covSd"></small></div>
+        <div><span class="big" id="covOut">–</span><span>Ground Cover médio</span><small id="covSd"></small></div>
         <label class="f grow">Sensibilidade do verde (limiar ExG <b id="limOut">20</b>)<input type="range" id="lim" min="0" max="60" value="20"></label>
         <div class="f soyw"><label class="chk"><input type="checkbox" id="soyOn" checked> Fechamento da entrelinha pela soja (desconsidera o mato)</label>
           <small>Espaçamento usado: o cadastrado na fazenda (50 cm se não houver).</small></div>
@@ -266,6 +266,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
