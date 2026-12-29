@@ -374,8 +374,13 @@ $("uK").addEventListener("change",()=>{$("uTw").hidden=isGeral();$("uFl").textCo
 $("uFile").addEventListener("change",async e=>{const lim5=single()?1:NPT*NFT,files=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).slice(0,lim5);if(!files.length)return;
   if(e.target.files.length>lim5)toast(single()?"Aqui só a primeira foto é usada.":`Só as ${NPT*NFT} primeiras fotos foram usadas.`,1);
   SAMP=[];$("samp").innerHTML="";
+  /* ponto pelo nome do arquivo ("pt1", "pt 2", "P3", "ponto 1"); nº da foto = "foto N"/"fN" ou a ordem dentro do ponto */
+  const ptOf=nm=>{const m=nm.match(/(?:^|[^a-z])(?:ponto|pt|p)[\s_.-]*0?([1-9])(?![0-9])/i);return m&&+m[1]<=NPT?+m[1]:null},cntP={};
+  const PFX=files.map((f,i)=>{const p=ptOf(f.name),mF=f.name.match(/(?:^|[^a-z])(?:foto|f)[\s_.-]*0?([1-9])(?![0-9])/i);let fo=mF&&+mF[1]<=NFT?+mF[1]:null;
+    if(p){cntP[p]=(cntP[p]||0)+1;if(!fo)fo=Math.min(NFT,cntP[p])}return{p:p||Math.floor(i/NFT)%NPT+1,f:fo||i%NFT+1}});
+  if(!single()&&files.some(f=>ptOf(f.name)))toast("Pontos identificados pelo nome das fotos (pt 1, 2 e 3). Confira embaixo de cada foto.");
   for(const[i,f]of files.entries()){let img;try{img=await loadImg(f)}catch{toast(`Não consegui abrir ${f.name}.`,1);continue}
-    const mP=f.name.match(/(?:^|[^a-z])(?:p|ponto)[\s_.-]*0?([1-9])/i),mF=f.name.match(/(?:^|[^a-z])(?:f|foto)[\s_.-]*0?([1-9])/i),dP=mP&&+mP[1]<=NPT?+mP[1]:Math.floor(i/NFT)%NPT+1,dF=mF&&+mF[1]<=NFT?+mF[1]:i%NFT+1;
+    const dP=PFX[i].p,dF=PFX[i].f;
     const el=document.createElement("div");el.className="smp";el.innerHTML=`<div class="two"><canvas></canvas><canvas></canvas></div><div class="cap"><span class="pf"${single()?' hidden':''}><label>Ponto <select>${[1,2,3].map(n=>`<option${n===dP?" selected":""}>${n}</option>`).join("")}</select></label><label>Foto <select class="fsel">${[1,2,3].map(n=>`<option${n===dF?" selected":""}>${n}</option>`).join("")}</select></label></span><b>–</b></div><div class="cap" style="padding-top:0"><small>${esc(f.name)}</small><small class="rw"></small>${isPlantas()?'<button type="button" class="mini scrop">✂ Recortar</button>':""}</div>`;
     const[co,cn]=el.querySelectorAll("canvas");$("samp").append(el);const smp={file:f,img,el,co,cn,sel:el.querySelector("select"),fsel:el.querySelector(".fsel"),crop:isPlantas()?blueRect(img):null};SAMP.push(smp);
     el.querySelector(".scrop")?.addEventListener("click",async()=>{const R=await openCrop(img,smp.crop||blueRect(img),f.name);if(R){smp.crop=R;analisarTodas()}})}
