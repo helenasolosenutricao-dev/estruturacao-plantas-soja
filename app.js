@@ -767,10 +767,10 @@ for(const id of["eF","eE"])$(id).addEventListener("change",renderEditar);
 function renderCadastro(){
   const ro=PAPEL==="leitor";
   $("prTab").innerHTML="<tr><th>Produtor</th><th class='tl'>Fazendas</th><th class='tl'>Talhões</th><th></th></tr>"+PROD.map(p=>`<tr><td>${esc(p.nome)}${p.contato?`<br><small>${esc(p.contato)}</small>`:""}</td><td class="tl">${fzNames(p.id).length}</td><td class="tl">${FAZ.filter(f=>f.produtor_id===p.id).length}</td><td>${ro?"":`<button class="mini" data-pr="${esc(p.id)}" type="button">Editar</button>`}</td></tr>`).join("");
-  $("fzTab").innerHTML="<tr><th>Fazenda</th><th class='tl'>Talhão</th><th class='tl'>Produtor</th><th class='tl'>Local</th><th>Esp.</th><th>Emerg.</th><th></th></tr>"+[...FAZ].sort((x,y)=>(prodById(x.produtor_id)?.nome||"").localeCompare(prodById(y.produtor_id)?.nome||"","pt")||x.nome_base.localeCompare(y.nome_base,"pt")||(x.talhao||"").localeCompare(y.talhao||"","pt",{numeric:true})).map(f=>`<tr><td>${esc(f.nome_base)}</td><td class="tl">${esc(f.talhao||"–")}</td><td class="tl">${esc(prodById(f.produtor_id)?.nome||"")}</td><td class="tl">${esc([f.municipio,f.uf].filter(Boolean).join("/"))}</td><td>${f.espacamento_cm??"–"}</td><td>${f.data_emergencia?esc(new Date(f.data_emergencia+"T12:00").toLocaleDateString("pt-BR")):"–"}</td><td>${ro?"":`<button class="mini" data-fz="${esc(f.id)}" type="button">Editar</button><button class="mini" data-fzt="${esc(f.id)}" type="button">+ Talhão</button>`}</td></tr>`).join("");
+  $("fzTab").innerHTML="<tr><th>Fazenda</th><th class='tl'>Talhão</th><th class='tl'>Produtor</th><th class='tl'>Local</th><th>Esp.</th><th>Emerg.</th><th></th></tr>"+[...FAZ].sort((x,y)=>(prodById(x.produtor_id)?.nome||"").localeCompare(prodById(y.produtor_id)?.nome||"","pt")||x.nome_base.localeCompare(y.nome_base,"pt")||(x.talhao||"").localeCompare(y.talhao||"","pt",{numeric:true})).map(f=>`<tr><td>${esc(f.nome_base)}</td><td class="tl">${esc(f.talhao||"–")}</td><td class="tl">${esc(prodById(f.produtor_id)?.nome||"")}</td><td class="tl">${esc([f.municipio,f.uf].filter(Boolean).join("/"))}</td><td>${f.espacamento_cm??"–"}</td><td>${f.data_emergencia?esc(new Date(f.data_emergencia+"T12:00").toLocaleDateString("pt-BR")):"–"}</td><td>${ro?"":`<button class="mini" data-fz="${esc(f.id)}" type="button">Editar</button><button class="mini" data-fzt="${esc(f.id)}" type="button">+ Talhão</button>${PAPEL==="admin"?`<button class="mini danger" data-fzdel="${esc(f.id)}" type="button">Excluir</button>`:""}`}</td></tr>`).join("");
 }
 $("prTab").addEventListener("click",e=>{const p=prodById(e.target.dataset?.pr);if(!p)return;$("prId").value=p.id;$("prNome").value=p.nome;$("prCont").value=p.contato||"";$("prNome").focus()});
-$("fzTab").addEventListener("click",e=>{const nt=e.target.dataset?.fzt,f=fazById(e.target.dataset?.fz||nt);if(!f)return;$("fzId").value=nt?"":f.id;$("fzP").value=f.produtor_id;$("fzNome").value=f.nome_base;$("fzTal").value=nt?"":f.talhao||"";if(nt)setTimeout(()=>{$("fzTal").focus();toast(`Novo talhão em ${f.nome_base}: digite o nome do talhão e salve.`)},0);$("fzMun").value=f.municipio||"";$("fzUF").value=f.uf||"";
+$("fzTab").addEventListener("click",async e=>{const dl=e.target.closest("[data-fzdel]");if(dl)return delFaz(dl);const nt=e.target.dataset?.fzt,f=fazById(e.target.dataset?.fz||nt);if(!f)return;$("fzId").value=nt?"":f.id;$("fzP").value=f.produtor_id;$("fzNome").value=f.nome_base;$("fzTal").value=nt?"":f.talhao||"";if(nt)setTimeout(()=>{$("fzTal").focus();toast(`Novo talhão em ${f.nome_base}: digite o nome do talhão e salve.`)},0);$("fzMun").value=f.municipio||"";$("fzUF").value=f.uf||"";
   $("fzCult").value=f.cultivar||"";$("fzSem").value=f.data_semeadura||"";$("fzEme").value=f.data_emergencia||"";$("fzEsp").value=f.espacamento_cm??"";if(!nt)$("fzNome").focus()});
 $("prodForm").addEventListener("submit",async e=>{e.preventDefault();if(MODE==="demo")return toast("No modo de exemplo nada é salvo.",1);
   const row={nome:$("prNome").value.trim(),contato:$("prCont").value.trim()||null},id=$("prId").value;
@@ -781,6 +781,20 @@ $("fazForm").addEventListener("submit",async e=>{e.preventDefault();if(MODE==="d
     data_semeadura:$("fzSem").value||null,data_emergencia:$("fzEme").value||null,espacamento_cm:num($("fzEsp").value)},id=$("fzId").value;
   const{error}=id?await SB.from("fazendas").update(row).eq("id",id):await SB.from("fazendas").insert(row);
   if(error)return toast(/duplicate/i.test(error.message)?"Este produtor já tem essa fazenda com esse talhão (ou sem talhão). Use outro nome de talhão.":error.message,1);toast(row.talhao?`Talhão ${row.talhao} da ${row.nome} salvo.`:"Fazenda salva.");e.target.reset();$("fzId").value="";await loadDB()});
+
+/* excluir fazenda/talhão do projeto (só administradora): apaga medições, fotos e o cadastro */
+async function delFaz(b){if(MODE==="demo")return toast("No modo de exemplo nada é salvo.",1);if(PAPEL!=="admin")return toast("Só a administradora pode excluir fazendas.",1);
+  const id=b.dataset.fzdel,f=fazById(id);if(!f)return;const m=r=>r.fazenda_id===id;
+  const pl=PL.filter(m),fot=[...GC.filter(m),...PF.filter(m),...FC.filter(m),...GER.filter(m)];
+  if(b.dataset.sure!=="1"){document.querySelectorAll("#fzTab [data-fzdel]").forEach(x=>{if(x!==b){x.dataset.sure="";x.classList.remove("sure");x.textContent="Excluir"}});
+    b.dataset.sure="1";b.classList.add("sure");b.textContent=`Confirmar exclusão de ${f.nome}${pl.length||fot.length?` (${pl.length} medição(ões) e ${fot.length} foto(s))`:""}`;
+    toast(`Clique de novo em "Confirmar" para excluir ${f.nome} do projeto. Isso apaga o cadastro, as medições e as fotos dela, e não dá para desfazer.`,1);return}
+  b.disabled=true;
+  try{for(const t of["plantas","fotos_cobertura","fotos_plantas","fotos_gerais","fotos_comparacao"]){const{error}=await SB.from(t).delete().eq("fazenda_id",id);if(error)throw error}
+    const paths=fot.flatMap(r=>[r.foto_path,r.mapa_path]).filter(Boolean);for(let i=0;i<paths.length;i+=100)await SB.storage.from("fotos").remove(paths.slice(i,i+100));
+    const{error}=await SB.from("fazendas").delete().eq("id",id);if(error)throw error;
+    if($("fzId").value===id){$("fazForm").reset();$("fzId").value=""}
+    toast(`${f.nome} foi excluída do projeto.`);await loadDB()}catch(err){toast("Não foi possível excluir: "+err.message,1);b.disabled=false}}
 
 /* ====================== equipe (admin) ====================== */
 async function adminCall(body){const{data,error}=await SB.functions.invoke("gerenciar-usuario",{body});
